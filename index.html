@@ -168,13 +168,14 @@ const clk=ms=>{const s=Math.max(0,Math.floor(ms/1000));const h=Math.floor(s/3600
 const GROUPS=['Грудь','Спина','Плечи','Бицепс','Трицепс','Предплечья','Ноги','Ягодицы','Поясница','Пресс','Махи','Кардио','Другое'];
 const S={ex:{},rt:{},wo:{}},loaded={ex:true,rt:true,wo:true};
 let view='train',cur=null,stack=[],grp='Все',q='',calM=null,calSel=null,needRender=false;
-let restEnd=0,restDone=0,defRest=90;try{defRest=+localStorage.getItem('trener-rest')||90}catch(e){}
+let restEnd=0,restDone=0,defRest=90,restSaved=0;try{defRest=+localStorage.getItem('trener-rest')||90;restEnd=+localStorage.getItem('trener-restend')||0;if(restEnd<Date.now())restEnd=0;restSaved=restEnd}catch(e){}
 
 /* ---------- хранилище: только в этом браузере ---------- */
 const LS='trener-v2',LSB='trener-backup-at',LSC='trener-changed-at';
 let lsOk=true;
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(S));localStorage.setItem(LSC,Date.now());lsOk=true}catch(e){lsOk=false;toast('Не сохранилось в телефоне! Сохраните копию в файл.')}}
-function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o)for(const k of ['ex','rt','wo'])S[k]=o[k]||{}}catch(e){}}
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o)for(const k of ['ex','rt','wo'])S[k]=o[k]||{}}catch(e){}
+  for(const w of Object.values(S.wo))if(w.end&&!(w.items||[]).some(i=>(i.sets||[]).length)&&w.id!==cur)delete S.wo[w.id]}
 function note(t,warn){const n=$('#note');n.textContent=t;n.classList.toggle('warn',!!warn)}
 function noteState(){const b=+localStorage.getItem(LSB)||0,c=+localStorage.getItem(LSC)||0,has=Object.keys(S.wo).length;
   if(!lsOk)note('Браузер не даёт сохранять данные. Сохраните копию в файл в разделе «Данные».',true);
@@ -197,7 +198,7 @@ function ask(html,ok,onOk){modal(html+`<div class="acts"><button id="mno">Отм
 const exList=()=>Object.values(S.ex).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
 const done=w=>(w.items||[]).flatMap(i=>(i.sets||[]).filter(s=>s.done));
 const vol=w=>done(w).reduce((t,s)=>t+Math.max(0,num(s.kg)*num(s.r)),0);
-const finished=()=>Object.values(S.wo).filter(w=>w.end).sort((a,b)=>b.start-a.start);
+const finished=()=>Object.values(S.wo).filter(w=>w.end&&done(w).length).sort((a,b)=>b.start-a.start);
 const active=()=>Object.values(S.wo).filter(w=>!w.end).sort((a,b)=>b.start-a.start)[0];
 function prevSets(ex,before){for(const w of finished())if(w.start<before){const it=(w.items||[]).find(i=>i.ex===ex);if(it){const s=it.sets.filter(x=>x.done);if(s.length)return s}}return null}
 function exHist(ex){const out=[];for(const w of finished()){const it=(w.items||[]).find(i=>i.ex===ex);if(it){const s=it.sets.filter(x=>x.done);if(s.length)out.push({w,sets:s})}}return out}
@@ -372,7 +373,7 @@ function finish(w){
     put('wo',n);restEnd=0;stack=[];view='wo';cur=n.id;setTimeout(render)});
 }
 function records(w){const out=[];for(const it of w.items){const h=exHist(it.ex).filter(x=>x.w.id!==w.id&&x.w.start<w.start);if(!h.length)continue;const pk=Math.max(...h.flatMap(x=>x.sets.map(s=>num(s.kg))));const mk=Math.max(...it.sets.map(s=>num(s.kg)));if(mk>pk)out.push(((S.ex[it.ex]||{}).name||'')+' — '+mk+' кг')}return out}
-function paintRest(){const b=$('#rest');const left=restEnd-Date.now();if(restEnd&&left<=0){restEnd=0;restDone=Date.now();toast('Отдых окончен');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}b.classList.toggle('on',!!restEnd&&view==='live');if(restEnd)$('#rt').textContent=clk(left+999)}
+function paintRest(){if(restEnd!==restSaved){restSaved=restEnd;try{localStorage.setItem('trener-restend',restEnd)}catch(e){}}const b=$('#rest');const left=restEnd-Date.now();if(restEnd&&left<=0){restEnd=0;restDone=Date.now();toast('Отдых окончен');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}b.classList.toggle('on',!!restEnd&&view==='live');if(restEnd)$('#rt').textContent=clk(left+999)}
 $('#rm').onclick=()=>{restEnd-=15000;paintRest()};$('#rp').onclick=()=>{restEnd+=15000;paintRest()};$('#rs').onclick=()=>{restEnd=0;restDone=Date.now();paintRest()};
 setInterval(()=>{paintRest();paintHr();const g=$('#sgo');if(g){g.textContent=sgoTxt();g.classList.remove('z1','z2','z3','z4');if(HR.st&&HR.on)g.classList.add(zc(HR.bpm))}const e=$('#el');if(e&&view==='live'){const w=S.wo[cur];if(w&&!w.end)e.textContent=clk(tval(w))}},500);
 
@@ -615,7 +616,7 @@ function vData(V){
   `<div class="row"><div class="grow">Пульс: <b class="z z1">зелёный</b> ниже</div><input id="hz1" inputmode="numeric" value="${HZ[0]}" style="width:90px"></div>`+
   `<div class="row"><div class="grow"><b class="z z2">жёлтый</b> ниже</div><input id="hz2" inputmode="numeric" value="${HZ[1]}" style="width:90px"></div>`+
   `<div class="row"><div class="grow"><b class="z z4">оранжевый</b> до, выше — <b class="z z3">красный</b></div><input id="hz3" inputmode="numeric" value="${HZ[2]}" style="width:90px"></div></div>`+
-  `<p style="font-size:13px;color:var(--mut);margin:0 4px">Данные хранятся только в этом браузере на этом устройстве. Если удалить браузер или очистить его данные, они пропадут — поэтому время от времени сохраняйте копию в файл.</p>`;
+  `<p style="font-size:13px;color:var(--mut);margin:0 4px">Данные хранятся только в этом браузере на этом устройстве. Если удалить браузер или очистить его данные, они пропадут — поэтому время от времени сохраняйте копию в файл.</p><p style="font-size:13px;color:var(--mut);margin:8px 4px">Версия страницы: 4</p>`;
   const hz=()=>{const a=Math.round(num($('#hz1').value)),b=Math.round(num($('#hz2').value)),c=Math.round(num($('#hz3').value));if(!(a>30&&b>a&&c>=b&&c<250)){toast('Проверьте числа: каждое больше предыдущего');return}HZ=[a,b,c];try{localStorage.setItem('trener-hrz',JSON.stringify(HZ))}catch(e){}toast('Сохранено')};
   $('#hz1').onchange=hz;$('#hz2').onchange=hz;$('#hz3').onchange=hz;
   $('#dr').onchange=()=>{defRest=Math.max(10,Math.round(num($('#dr').value)))||90;try{localStorage.setItem('trener-rest',defRest)}catch(e){}toast('Сохранено')};
