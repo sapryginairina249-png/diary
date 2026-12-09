@@ -125,6 +125,8 @@ body.kpon{padding-bottom:330px}body.kpon .rest{bottom:auto;top:calc(62px + env(s
 .hrb{min-height:40px;padding:0 12px;border-radius:99px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}.hrb.on{background:#d23b3b;border-color:#d23b3b;color:#fff}.hrb.busy{opacity:.6}
 .lg small.hr{color:light-dark(#b52a2a,#ff8a8a)}em.hrt{font-style:normal;color:light-dark(#b52a2a,#ff8a8a);white-space:nowrap}
 .sgw{padding:0 10px 10px;background:color-mix(in srgb,var(--ink) 5%,var(--card))}.sgo{width:100%;min-height:46px;font-weight:700;font-variant-numeric:tabular-nums}.sgo.on{background:#d23b3b;border-color:#d23b3b;color:#fff}
+.z{display:inline-block;border-radius:6px;padding:0 5px;font-weight:700;font-style:normal;line-height:1.35}.z1{background:#1f8a4c;color:#fff}.z2{background:#f2c230;color:#1a1205}.z3{background:#d23b3b;color:#fff}.z4{background:#f07a1c;color:#1a1205}
+.hrb.on.z1,.sgo.on.z1{background:#1f8a4c;border-color:#1f8a4c;color:#fff}.hrb.on.z2,.sgo.on.z2{background:#f2c230;border-color:#f2c230;color:#1a1205}.hrb.on.z3,.sgo.on.z3{background:#d23b3b;border-color:#d23b3b;color:#fff}.hrb.on.z4,.sgo.on.z4{background:#f07a1c;border-color:#f07a1c;color:#1a1205}
 #toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 #toast.on{opacity:1}
 </style>
@@ -372,19 +374,24 @@ function finish(w){
 function records(w){const out=[];for(const it of w.items){const h=exHist(it.ex).filter(x=>x.w.id!==w.id&&x.w.start<w.start);if(!h.length)continue;const pk=Math.max(...h.flatMap(x=>x.sets.map(s=>num(s.kg))));const mk=Math.max(...it.sets.map(s=>num(s.kg)));if(mk>pk)out.push(((S.ex[it.ex]||{}).name||'')+' — '+mk+' кг')}return out}
 function paintRest(){const b=$('#rest');const left=restEnd-Date.now();if(restEnd&&left<=0){restEnd=0;restDone=Date.now();toast('Отдых окончен');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}b.classList.toggle('on',!!restEnd&&view==='live');if(restEnd)$('#rt').textContent=clk(left+999)}
 $('#rm').onclick=()=>{restEnd-=15000;paintRest()};$('#rp').onclick=()=>{restEnd+=15000;paintRest()};$('#rs').onclick=()=>{restEnd=0;restDone=Date.now();paintRest()};
-setInterval(()=>{paintRest();paintHr();const g=$('#sgo');if(g)g.textContent=sgoTxt();const e=$('#el');if(e&&view==='live'){const w=S.wo[cur];if(w&&!w.end)e.textContent=clk(tval(w))}},500);
+setInterval(()=>{paintRest();paintHr();const g=$('#sgo');if(g){g.textContent=sgoTxt();g.classList.remove('z1','z2','z3','z4');if(HR.st&&HR.on)g.classList.add(zc(HR.bpm))}const e=$('#el');if(e&&view==='live'){const w=S.wo[cur];if(w&&!w.end)e.textContent=clk(tval(w))}},500);
 
 /* ---------- пульс по Bluetooth ---------- */
+let HZ=[110,140,150];try{const z=JSON.parse(localStorage.getItem('trener-hrz')||'null');if(z&&z.length===3)HZ=z}catch(e){}
+const zc=v=>{v=num(v);return v<=0?'':v<HZ[0]?'z1':v<HZ[1]?'z2':v<=HZ[2]?'z4':'z3'};
+const zv=v=>`<b class="z ${zc(v)}">${esc(v)}</b>`;
 const HR={dev:null,ch:null,bpm:0,last:0,on:false,busy:false,want:false,buf:[],st:0};let hrTry=0;
-const hrTxt=s=>s.hr?`<small class="hr">♥ ${esc(s.hr.a)} → ${esc(s.hr.m)} → ${esc(s.hr.e)}${num(s.hr.mx)>Math.max(num(s.hr.a),num(s.hr.m),num(s.hr.e))?' · макс '+esc(s.hr.mx):''}${s.hr.est?' ≈':''}</small>`:'';
-const hrIn=s=>s.hr?' <em class="hrt">♥ '+esc(s.hr.a)+' → '+esc(s.hr.m)+' → '+esc(s.hr.e)+(s.hr.est?' ≈':'')+'</em>':'';
+const hrTxt=s=>s.hr?`<small class="hr">♥ ${zv(s.hr.a)} → ${zv(s.hr.m)} → ${zv(s.hr.e)}${num(s.hr.mx)>Math.max(num(s.hr.a),num(s.hr.m),num(s.hr.e))?' · макс '+zv(s.hr.mx):''}${s.hr.est?' ≈':''}</small>`:'';
+const hrIn=s=>s.hr?' <em class="hrt">♥ '+zv(s.hr.a)+' → '+zv(s.hr.m)+' → '+zv(s.hr.e)+(s.hr.est?' ≈':'')+'</em>':'';
 const sgoTxt=()=>HR.st?'● Подход идёт '+clk(Date.now()-HR.st)+(HR.on?' · ♥ '+HR.bpm:'')+' · отменить':'▶ Начинаю подход';
 function paintHr(){const x=$('#hx');if(!x)return;let b=$('#hrb');if(!b){x.innerHTML='<button id="hrb" class="hrb" aria-label="Пульс">♥</button>';b=$('#hrb');b.onclick=hrMenu}
-  const fresh=HR.on&&Date.now()-HR.last<6000;const t=HR.busy?'♥ …':HR.on?'♥ '+(fresh?HR.bpm:'—'):'♥';if(b.textContent!==t)b.textContent=t;b.className='hrb'+(HR.on?' on':'')+(HR.busy?' busy':'')}
+  const fresh=HR.on&&Date.now()-HR.last<6000;const t=HR.busy?'♥ …':HR.on?'♥ '+(fresh?HR.bpm:'—'):'♥';if(b.textContent!==t)b.textContent=t;b.className='hrb'+(HR.on?' on':'')+(HR.busy?' busy':'')+(fresh?' '+zc(HR.bpm):'')}
 function hrPush(v){const t=Date.now();if(!HR.on){HR.on=true;HR.busy=false;HR.want=true;hrTry=0;toast('Пульс идёт: '+v);soft()}HR.bpm=v;HR.last=t;HR.buf.push([t,v]);while(HR.buf.length&&HR.buf[0][0]<t-4*3600e3)HR.buf.shift();paintHr()}
 function hrParse(e){const v=e.target.value;if(!v||v.byteLength<2)return;const f=v.getUint8(0);const b=(f&1)&&v.byteLength>2?v.getUint16(1,true):v.getUint8(1);if(b>0)hrPush(b)}
 function hrHelp(){modal(`<h3>Пульс по Bluetooth</h3><p>Этот браузер не умеет подключать пульсометры. На iPhone откройте эту страницу в браузере <b>Bluefy</b>, на компьютере — в Chrome или Edge.</p><p>На часах Garmin включите трансляцию: долгое нажатие на LIGHT → «Трансляция пульса». Подойдёт и нагрудный датчик с Bluetooth.</p><div class="acts"><button class="pri" id="hrc">Понятно</button></div>`);$('#hrc').onclick=close}
 function hrErr(e){const n=e&&e.name||'',m=e&&e.message||String(e);modal(`<h3>Не удалось подключить пульс</h3><p>${n==='SecurityError'||n==='NotAllowedError'?'Браузер не разрешил этой странице доступ к Bluetooth.':'Проверьте, что на часах включена «Трансляция пульса» и они рядом с телефоном, и попробуйте ещё раз.'}</p><p style="font-size:13px;color:var(--mut)">${esc(n+': '+m)}</p><div class="acts"><button class="pri" id="hrc">Понятно</button></div>`);$('#hrc').onclick=close}
+let wl=null;async function wake(on){try{if(on&&!wl&&navigator.wakeLock&&!document.hidden){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){wl.release();wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(HR.on||HR.want)wake(true);if(HR.want&&!HR.on&&!HR.busy&&HR.dev){hrTry=0;toast('Переподключаю пульс…');hrConnect(true)}});
 function hrLost(){const was=HR.on;HR.on=false;HR.ch=null;paintHr();if(was)soft();if(HR.want&&hrTry<6){hrTry++;toast('Пульс пропал — переподключаюсь…');setTimeout(()=>{if(!HR.on&&HR.want)hrConnect(true)},2500)}}
 async function hrConnect(auto){
   if(!navigator.bluetooth){hrHelp();return}if(HR.busy)return;HR.busy=true;HR.step='выбор устройства';paintHr();const my=HR.att=(HR.att||0)+1;
@@ -396,12 +403,12 @@ async function hrConnect(auto){
     const ch=await to(svc.getCharacteristic('heart_rate_measurement'),'Открываю пульс');
     if(my!==HR.att)return;HR.ch=ch;ch.addEventListener('characteristicvaluechanged',hrParse);
     await to(ch.startNotifications(),'Включаю передачу пульса');
-    if(my!==HR.att)return;HR.on=true;HR.want=true;hrTry=0;toast('Пульс подключён: '+(HR.dev.name||'датчик'));soft();
+    if(my!==HR.att)return;HR.on=true;HR.want=true;hrTry=0;wake(true);toast('Пульс подключён: '+(HR.dev.name||'датчик'));soft();
   }catch(e){if(my!==HR.att||HR.on)return;HR.on=false;if(e&&e.name==='TimeoutError'){try{HR.dev.gatt.disconnect()}catch(x){}HR.dev=null}if(!(e&&e.name==='NotFoundError')&&!auto)hrErr(e)}finally{if(my===HR.att){HR.busy=false;paintHr()}}
 }
 function hrMenu(){if(HR.busy){modal(`<h3>Подключаю пульс…</h3><p>Сейчас: ${esc(HR.step||'')}</p><p style="font-size:14px;color:var(--mut)">Если зависло, отмените и попробуйте снова: на часах выключите и снова включите «Трансляцию пульса».</p><div class="acts"><button id="hrx">Отменить</button><button class="pri" id="hrc">Ждать</button></div>`);$('#hrc').onclick=close;$('#hrx').onclick=()=>{HR.att=(HR.att||0)+1;HR.busy=false;HR.want=false;try{HR.dev.gatt.disconnect()}catch(e){}HR.dev=null;close();paintHr()};return}if(!HR.on){hrConnect();return}
   modal(`<h3>Пульсометр</h3><p>${esc(HR.dev&&HR.dev.name||'Датчик')} · сейчас <b>${HR.bpm||'—'}</b> уд/мин</p><p style="font-size:14px;color:var(--mut)">Пульс записывается в каждый подход: в начале, середине и конце. Для точного начала нажмите «▶ Начинаю подход» перед подходом. Если не нажать, началом считается конец отдыха, но не раньше чем за минуту до записи подхода, и рядом с пульсом будет «≈».</p><div class="acts"><button id="hrx">Отключить</button><button class="pri" id="hrc">Закрыть</button></div>`);
-  $('#hrc').onclick=close;$('#hrx').onclick=()=>{HR.want=false;HR.on=false;try{HR.dev.gatt.disconnect()}catch(e){}HR.dev=null;HR.st=0;close();render()}}
+  $('#hrc').onclick=close;$('#hrx').onclick=()=>{HR.want=false;HR.on=false;try{HR.dev.gatt.disconnect()}catch(e){}HR.dev=null;HR.st=0;wake(false);close();render()}}
 function hrSet(w,end){if(!HR.buf.length)return null;let st=HR.st,est=!st||st>=end-3000;
   if(est){let prev=0;for(const i of w.items||[])for(const s of i.sets)if(s.t&&s.t<end)prev=Math.max(prev,s.t);st=Math.max(end-60000,restDone||0,prev?prev+10000:0);if(end-st<15000)st=end-15000}
   const p=HR.buf.filter(x=>x[0]>=st-3000&&x[0]<=end+1500);if(p.length<2)return null;
@@ -495,7 +502,9 @@ function vWo(V){
   V.innerHTML=`<p style="margin:0 4px 10px;color:var(--mut)">${WD[new Date(w.start).getDay()]}, ${nice(w.start)} · ${hmOf(w.start)}</p><div class="stats"><div><b>${w.dur?dur(w.dur):'—'}</b><small>время</small></div><div><b>${fmt(vol(w))}</b><small>кг объём</small></div><div><b>${done(w).length}</b><small>подходов</small></div></div>`+
   (w.items||[]).map(it=>{const e=S.ex[it.ex]||{name:'Удалённое упражнение'};const v=it.sets.reduce((t,s)=>t+Math.max(0,num(s.kg)*num(s.r)),0);return `<div class="list"><div class="row tap" data-e="${esc(it.ex)}"><div class="grow"><b>${esc(e.name)}</b></div><b>${fmt(v)} кг</b></div>${it.sets.map((s,j)=>`<div class="wl"><span>${j+1}. ${esc(s.r)} повт × ${esc(mn(s.kg))} кг${s.c?' <em class="pr">'+esc(s.c)+'</em>':''}${hrIn(s)}</span><span>= ${fmt(num(s.kg)*num(s.r))} кг</span></div>`).join('')}</div>`}).join('')+
   (w.note?`<p style="margin:0 4px 14px">${esc(w.note)}</p>`:'')+`<div class="btns"><button id="fitb">♥ Пульс из файла Garmin</button></div><input type="file" id="fitf" hidden><p style="margin:-6px 4px 14px;font-size:13px;color:var(--mut)">Файл: connect.garmin.com → эта тренировка → ⚙ → «Экспорт оригинала». Подходит zip-архив как есть.</p>`+
-  `<div class="btns"><button id="ed">Изменить</button><button id="rep">▶ Повторить</button></div>`;
+  `<div class="btns"><button id="ed">Изменить</button><button id="rep">▶ Повторить</button></div>`+
+  ((+localStorage.getItem(LSB)||0)<w.end?`<div class="btns"><button class="pri" id="bk">Сохранить копию дневника в файл</button></div>`:'');
+  const bk=$('#bk');if(bk)bk.onclick=()=>doBackup();
   $('#fitb').onclick=()=>$('#fitf').click();
   $('#fitf').onchange=async()=>{const f=$('#fitf').files[0];$('#fitf').value='';if(!f)return;toast('Читаю файл…');
     try{const F=fitParse(await fitFromFile(await f.arrayBuffer()));if(!F.rec.length)throw new Error('В файле нет записи пульса.');
@@ -587,6 +596,8 @@ function restore(o){
   ask(`<p>Добавить из копии ${n('ex')} упражнений, ${n('rt')} шаблонов и ${n('wo')} тренировок? Совпадающие записи заменятся, остальные останутся.</p>`,'Восстановить',()=>{
     for(const k of ['ex','rt','wo'])for(const x of Object.values(o[k]||{}))if(x&&x.id)S[k][x.id]=x;lsSave();toast('Восстановлено');needRender=true});
 }
+async function doBackup(){const r=await saveFile(backupText(),'дневник-тренировок-'+stamp()+'.json','application/json');
+  if(r==='shared'||r==='download'){toast(r==='shared'?'Копия сохранена':'Файл скачан — он в «Загрузках»');markBackup()}else if(r==='copied'){toast('Файл не сохранился, копия скопирована текстом');markBackup()}else if(r==='fail'){tab('data');setTimeout(()=>{const t=$('#ij');if(t)t.value=backupText()});toast('Не получилось — текст копии в поле внизу')}}
 function vData(V){
   $('#title').textContent='Данные';
   const rows=[['Дата','Начало','Тренировка','Упражнение','Группа','Подход','Кг','Повторы','Итог, кг','Комментарий','Пульс начало','Пульс середина','Пульс конец','Пульс макс']];
@@ -600,11 +611,15 @@ function vData(V){
   `<div class="row"><div class="grow">Таблица всех подходов для Excel или Numbers</div><button id="fc">Сохранить</button></div></div><input type="file" id="ff" accept=".json,application/json,text/plain" hidden>`+
   `<h2>Через буфер обмена</h2><div class="list"><div class="row"><div class="grow">Скопировать полную копию текстом (её можно вставить в основной дневник: «Данные» → «Восстановить из копии»)</div><button id="cj">Копировать</button></div></div>`+
   `<textarea id="ij" placeholder="Или вставьте сюда текст полной копии из основного дневника"></textarea><p><button class="pri" id="ib">Восстановить из текста</button></p>`+
-  `<h2>Настройки</h2><div class="list"><div class="row"><div class="grow">Отдых между подходами по умолчанию, сек</div><input id="dr" inputmode="numeric" value="${defRest}" style="width:90px"></div></div>`+
+  `<h2>Настройки</h2><div class="list"><div class="row"><div class="grow">Отдых между подходами по умолчанию, сек</div><input id="dr" inputmode="numeric" value="${defRest}" style="width:90px"></div>`+
+  `<div class="row"><div class="grow">Пульс: <b class="z z1">зелёный</b> ниже</div><input id="hz1" inputmode="numeric" value="${HZ[0]}" style="width:90px"></div>`+
+  `<div class="row"><div class="grow"><b class="z z2">жёлтый</b> ниже</div><input id="hz2" inputmode="numeric" value="${HZ[1]}" style="width:90px"></div>`+
+  `<div class="row"><div class="grow"><b class="z z4">оранжевый</b> до, выше — <b class="z z3">красный</b></div><input id="hz3" inputmode="numeric" value="${HZ[2]}" style="width:90px"></div></div>`+
   `<p style="font-size:13px;color:var(--mut);margin:0 4px">Данные хранятся только в этом браузере на этом устройстве. Если удалить браузер или очистить его данные, они пропадут — поэтому время от времени сохраняйте копию в файл.</p>`;
+  const hz=()=>{const a=Math.round(num($('#hz1').value)),b=Math.round(num($('#hz2').value)),c=Math.round(num($('#hz3').value));if(!(a>30&&b>a&&c>=b&&c<250)){toast('Проверьте числа: каждое больше предыдущего');return}HZ=[a,b,c];try{localStorage.setItem('trener-hrz',JSON.stringify(HZ))}catch(e){}toast('Сохранено')};
+  $('#hz1').onchange=hz;$('#hz2').onchange=hz;$('#hz3').onchange=hz;
   $('#dr').onchange=()=>{defRest=Math.max(10,Math.round(num($('#dr').value)))||90;try{localStorage.setItem('trener-rest',defRest)}catch(e){}toast('Сохранено')};
-  $('#fj').onclick=async()=>{const r=await saveFile(backupText(),'дневник-тренировок-'+stamp()+'.json','application/json');
-    if(r==='shared'||r==='download'){toast(r==='shared'?'Копия сохранена':'Файл скачан — он в «Загрузках»');markBackup()}else if(r==='copied'){toast('Файл не сохранился, копия скопирована текстом');markBackup()}else if(r==='fail'){$('#ij').value=backupText();toast('Не получилось — текст копии в поле ниже')}};
+  $('#fj').onclick=()=>doBackup();
   $('#fc').onclick=async()=>{const r=await saveFile(csv,'подходы-'+stamp()+'.csv','text/csv');if(r==='copied')toast('Таблица скопирована')};
   $('#fo').onclick=()=>$('#ff').click();
   $('#ff').onchange=async()=>{const f=$('#ff').files[0];$('#ff').value='';if(!f)return;try{restore(JSON.parse(await f.text()))}catch(e){toast('Не удалось прочитать файл')}};
